@@ -79,6 +79,7 @@ input,select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--l
     <div><button class="sm" id="bCar" data-i="carBtn"></button><button class="sm" id="bCsv">CSV</button><button class="sm" id="bJson" data-i="backup"></button><label class="sm"><span data-i="restore"></span><input type="file" id="fImp" accept=".json,application/json" hidden></label></div>
   </div>
   <div id="list"></div>
+  <p class="note" id="ver" style="text-align:center;margin:18px 0 6px"></p>
 </div>
 
 <div class="modal" id="mStart"><div class="card">
@@ -151,6 +152,7 @@ input,select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--l
 
 <script>
 var $=function(i){return document.getElementById(i)};
+var APP_VERSION='v7 · 21-12-2026';
 var sugBegin=null,sugEind=null,db,trips=[],active=null,watchId=null,lastPt=null,wake=null,tick=null,editId=null,looking=false,car={},pendStart=null,pendLast=null;
 
 
@@ -446,7 +448,7 @@ $('eSave').onclick=saveEdit;$('eDel').onclick=delTrip;$('eCancel').onclick=funct
 $('bCsv').onclick=exportCsv;$('bJson').onclick=exportJson;$('fImp').onchange=importJson;
 
 (async function(){
- applyLang();
+ applyLang();$('ver').textContent='RitManager '+APP_VERSION;
  try{await idb()}catch(e){alert(_('noStore'));return}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
  var kt=await get('kv','kenteken');if(kt)$('kenteken').value=kt;car=(await get('kv','car'))||{};
