@@ -76,7 +76,7 @@ input,select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--l
     <div class="stats"><div><small data-i="biz"></small><b id="tZ">0</b></div><div><small data-i="prv"></small><b id="tP">0</b></div><div><small data-i="tot"></small><b id="tT">0</b></div></div>
   </section>
   <div class="row"><h2 data-i="trips"></h2>
-    <div><button class="sm" id="bCsv">CSV</button><button class="sm" id="bJson" data-i="backup"></button><label class="sm"><span data-i="restore"></span><input type="file" id="fImp" accept=".json,application/json" hidden></label></div>
+    <div><button class="sm" id="bCar" data-i="carBtn"></button><button class="sm" id="bCsv">CSV</button><button class="sm" id="bJson" data-i="backup"></button><label class="sm"><span data-i="restore"></span><input type="file" id="fImp" accept=".json,application/json" hidden></label></div>
   </div>
   <div id="list"></div>
 </div>
@@ -92,13 +92,34 @@ input,select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--l
 </div></div>
 
 <div class="modal" id="mStop"><div class="card">
-  <h3 data-i="endTrip"></h3><p class="sub" id="stopInfo"></p>
+  <h3 id="stopTitle" data-i="endTrip"></h3><p class="sub" id="stopInfo"></p>
   <label class="f" data-i="odo"></label><input id="kmEind" type="number" inputmode="numeric">
   <label class="f" data-i="desc"></label><input id="desc" data-p="descPh">
+  <div id="fExtra"><label class="f" data-i="routeL"></label><input id="fRoute" data-p="routePh" autocomplete="off">
+  <label class="f" data-i="omrijL"></label><input id="fOmrij" type="number" inputmode="decimal" step="any" data-p="omrijPh"></div>
   <label class="f" data-i="endNoteL"></label><input id="eNote" data-p="endNotePh" autocomplete="off">
   <button class="btn full" id="fMic" data-i="mic" hidden></button><p class="sub" id="fHint" data-i="micHint"></p>
   <button class="btn go full" id="fSave" data-i="save"></button>
   <button class="btn r full" id="fDiscard" data-i="discard"></button>
+</div></div>
+
+<div class="modal" id="mGap"><div class="card">
+  <h3>⚠</h3><p class="sub" id="gapMsg"></p>
+  <button class="btn p full" id="gPriv" data-i="gapPriv"></button>
+  <button class="btn z full" id="gBiz" data-i="gapBiz"></button>
+  <button class="btn full" id="gKeep" data-i="gapKeep"></button>
+  <button class="btn full" id="gCancel" data-i="cancel"></button>
+</div></div>
+
+<div class="modal" id="mCar"><div class="card">
+  <h3 data-i="carTitle"></h3><p class="sub" data-i="carHelp"></p>
+  <label class="f" data-i="carMake"></label><input id="cMake" autocomplete="off">
+  <label class="f" data-i="carModel"></label><input id="cModel" autocomplete="off">
+  <label class="f" data-i="plate"></label><input id="cPlate" autocapitalize="characters" placeholder="AB-123-C">
+  <label class="f" data-i="carFrom"></label><input id="cFrom" type="date">
+  <label class="f" data-i="carTo"></label><input id="cTo" type="date">
+  <button class="btn go full" id="cSave" data-i="save"></button>
+  <button class="btn full" id="cClose" data-i="close"></button>
 </div></div>
 
 <div class="modal" id="mNote"><div class="card">
@@ -121,25 +142,28 @@ input,select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--l
   <label class="f" data-i="endNoteL"></label><input id="eEN" data-p="endNotePh">
   <div id="eStops"></div>
   <label class="f" data-i="descS"></label><input id="eD">
+  <label class="f" data-i="routeL"></label><input id="eRoute" data-p="routePh">
+  <label class="f" data-i="omrijL"></label><input id="eOmrij" type="number" inputmode="decimal" step="any" data-p="omrijPh">
+  <div id="eDateW" hidden><label class="f" data-i="dateL"></label><input id="eDate" type="date"></div>
   <button class="btn go full" id="eSave" data-i="save"></button>
   <div class="btns"><button class="btn r" id="eDel" data-i="del"></button><button class="btn" id="eCancel" data-i="close"></button></div>
 </div></div>
 
 <script>
 var $=function(i){return document.getElementById(i)};
-var sugBegin=null,sugEind=null,db,trips=[],active=null,watchId=null,lastPt=null,wake=null,tick=null,editId=null,looking=false;
+var sugBegin=null,sugEind=null,db,trips=[],active=null,watchId=null,lastPt=null,wake=null,tick=null,editId=null,looking=false,car={},pendStart=null,pendLast=null;
 
 
 /* ---------- Talen: en (terugval), nl, fr, tr ---------- */
 var T={
 en:{on:`online`,off:`offline`,dist:`Distance (GPS)`,time:`Time`,prec:`GPS accuracy`,start:`START TRIP`,stop:`STOP TRIP`,km:`Kilometres`,yr:`This year`,mo:`This month`,al:`All`,biz:`Business`,prv:`Private`,tot:`Total`,trips:`Trips`,backup:`Backup / share`,restore:`Restore`,newTrip:`Start trip`,plate:`Licence plate`,odo:`Current odometer reading (car)`,odoPh:`e.g. 84210`,cancel:`Cancel`,endTrip:`Finish trip`,desc:`Description / purpose`,descPh:`E.g. client visit`,save:`Save`,discard:`Discard trip`,edit:`Edit trip`,type:`Type`,begin:`Start odometer`,end:`End odometer`,from:`Departure address`,to:`Destination`,descS:`Description`,del:`Delete`,close:`Close`,
-nogps:`GPS is not available on this device.`,gpserr:`GPS error: {0} (check Location Services)`,wakeOk:`Keep the app open. The screen stays on automatically.`,wakeNo:`Set Settings › Display › Auto-Lock to Never and keep the app open.`,stopInfo:`GPS distance: {0} km`,stopBeg:` · start {0}`,stopSug:`. End odometer suggested from GPS: check it against the car's odometer and correct it if it differs.`,errLow:`The end odometer is lower than the start odometer.`,confirmDiscard:`Discard this trip permanently?`,nodesc:`No description`,none:`No trips yet. Tap START TRIP.`,from2:`From: `,to2:`To: `,addrSoon:`address will appear once you are online`,unk:`unknown`,odoL:`Odometer: `,est:` (estimated)`,confirmDel:`Delete this trip?`,bk:`💾 Make a backup ({0}). Tap Backup and save the file to Files/iCloud.`,bkLast:`last: {0}`,bkNever:`never made`,restored:`{0} trips processed, {1} new.`,badFile:`This is not a valid RitManager backup file.`,noStore:`Storage is not available. Open the app from the home screen, not in a private tab.`,w500:`🚨 Private limit reached: {0} km this year (limit 500 km, Dutch rule).`,w400:`⚠️ Heads-up: {0} km private this year. {1} km left until the 500 km limit (Dutch rule).`,calibB:`🔧 The last {0} end odometer readings are GPS estimates. Enter the real odometer reading on your next trip.`,hintCal:`🔧 Recent readings are GPS estimates. Check the car's odometer and enter the real value.`,hintAuto:`Taken from your previous trip. Correct it if it is wrong.`,csvH:`Plate|Date|Start time|End time|Type|Start odometer|End odometer|Kilometres|GPS km|From|To|Description|Stopovers`,csvF:`Trips_`,addStop:`📍 STOPOVER`,stopN:`Stopover {0}`,stopSaved:`Stopover {0} saved`,stopNoteL:`Where are you? (optional)`,stopNotePh:`E.g. Janssen & Co`,micHint:`Tip: tap the field and use the microphone on your keyboard to dictate.`,mic:`🎤 Dictate`,listening:`🎙️ Listening… tap to stop`,micFail:`Dictation in the app is not available here. Use the microphone on your keyboard.`,skip:`Skip`,addrL:`Address`,startNoteL:`Departure point (optional)`,startNotePh:`E.g. office or home`,endNoteL:`Destination / who (optional)`,endNotePh:`E.g. Janssen & Co`},
+nogps:`GPS is not available on this device.`,gpserr:`GPS error: {0} (check Location Services)`,wakeOk:`Keep the app open. The screen stays on automatically.`,wakeNo:`Set Settings › Display › Auto-Lock to Never and keep the app open.`,stopInfo:`GPS distance: {0} km`,stopBeg:` · start {0}`,stopSug:`. End odometer suggested from GPS: check it against the car's odometer and correct it if it differs.`,errLow:`The end odometer is lower than the start odometer.`,confirmDiscard:`Discard this trip permanently?`,nodesc:`No description`,none:`No trips yet. Tap START TRIP.`,from2:`From: `,to2:`To: `,addrSoon:`address will appear once you are online`,unk:`unknown`,odoL:`Odometer: `,est:` (estimated)`,confirmDel:`Delete this trip?`,bk:`💾 Make a backup ({0}). Tap Backup and save the file to Files/iCloud.`,bkLast:`last: {0}`,bkNever:`never made`,restored:`{0} trips processed, {1} new.`,badFile:`This is not a valid RitManager backup file.`,noStore:`Storage is not available. Open the app from the home screen, not in a private tab.`,w500:`🚨 Private limit reached: {0} km this year (limit 500 km, Dutch rule).`,w400:`⚠️ Heads-up: {0} km private this year. {1} km left until the 500 km limit (Dutch rule).`,calibB:`🔧 The last {0} end odometer readings are GPS estimates. Enter the real odometer reading on your next trip.`,hintCal:`🔧 Recent readings are GPS estimates. Check the car's odometer and enter the real value.`,hintAuto:`Taken from your previous trip. Correct it if it is wrong.`,csvH:`Plate|Date|Start time|End time|Type|Start odometer|End odometer|Kilometres|GPS km|From|To|Description|Stopovers|Deviating route|Private detour km|Unrecorded (km)`,csvF:`Trips_`,addStop:`📍 STOPOVER`,stopN:`Stopover {0}`,stopSaved:`Stopover {0} saved`,stopNoteL:`Where are you? (optional)`,stopNotePh:`E.g. Janssen & Co`,micHint:`Tip: tap the field and use the microphone on your keyboard to dictate.`,mic:`🎤 Dictate`,listening:`🎙️ Listening… tap to stop`,micFail:`Dictation in the app is not available here. Use the microphone on your keyboard.`,skip:`Skip`,addrL:`Address`,startNoteL:`Departure point (optional)`,startNotePh:`E.g. office or home`,endNoteL:`Destination / who (optional)`,endNotePh:`E.g. Janssen & Co`,etappeBtn:`↪ END LEG`,etappeTitle:`End leg`,etappeSave:`Save and start next leg`,etappeOdo:`Enter the end odometer reading to end the leg.`,gapMsg:`Since your previous trip (end reading {0}) {1} km were not recorded (now {2}). What was that?`,gapPriv:`Add private trip`,gapBiz:`Add business trip`,gapKeep:`Leave as is (will be flagged)`,gapLow:`The start reading ({0}) is lower than the end reading of your previous trip ({1}). Continue anyway?`,gapWarn:`⚠ {0} km unaccounted for before this trip`,manualDesc:`Added afterwards: unrecorded kilometres`,dateL:`Date`,routeL:`Deviating route (only if you did not take the usual route)`,routePh:`E.g. via A12 because of roadworks`,omrijL:`Private detour kilometres (only for a business trip with a private detour)`,omrijPh:`E.g. 4`,routeLine:`Route: `,omrijLine:`Private detour km: `,carBtn:`Car`,carTitle:`Car details`,carMake:`Make`,carModel:`Model / type`,carFrom:`Available from`,carTo:`Available until (if known)`,carHelp:`These details appear at the top of every CSV report.`,carCsv:`Make|Model|Plate|Available from|Available until`},
 nl:{on:`online`,off:`offline`,dist:`Afstand (GPS)`,time:`Tijd`,prec:`GPS-precisie`,start:`START RIT`,stop:`STOP RIT`,km:`Kilometers`,yr:`Dit jaar`,mo:`Deze maand`,al:`Alles`,biz:`Zakelijk`,prv:`Privé`,tot:`Totaal`,trips:`Ritten`,backup:`Backup / delen`,restore:`Herstel`,newTrip:`Rit starten`,plate:`Kenteken`,odo:`Kilometerstand nu (teller auto)`,odoPh:`bijv. 84210`,cancel:`Annuleren`,endTrip:`Rit afronden`,desc:`Omschrijving / doel`,descPh:`Bijv. klantbezoek Amsterdam`,save:`Opslaan`,discard:`Rit weggooien`,edit:`Rit aanpassen`,type:`Type`,begin:`Beginstand`,end:`Eindstand`,from:`Vertrekadres`,to:`Bestemming`,descS:`Omschrijving`,del:`Verwijderen`,close:`Sluiten`,
-nogps:`Geen GPS beschikbaar op dit toestel.`,gpserr:`GPS-fout: {0} (controleer Locatievoorzieningen)`,wakeOk:`Houd de app open. Het scherm blijft automatisch aan.`,wakeNo:`Zet Instellingen › Scherm › Automatisch vergrendelen op Nooit en houd de app open.`,stopInfo:`GPS-afstand: {0} km`,stopBeg:` · beginstand {0}`,stopSug:`. Eindstand is voorgesteld via GPS: controleer met de teller van de auto en pas aan als die afwijkt.`,errLow:`De eindstand is lager dan de beginstand.`,confirmDiscard:`Deze rit definitief weggooien?`,nodesc:`Geen omschrijving`,none:`Nog geen ritten. Tik op START RIT.`,from2:`Van: `,to2:`Naar: `,addrSoon:`adres volgt zodra je online bent`,unk:`onbekend`,odoL:`Teller: `,est:` (geschat)`,confirmDel:`Deze rit verwijderen?`,bk:`💾 Maak een backup ({0}). Tik op Backup en bewaar het bestand in Bestanden/iCloud.`,bkLast:`laatste: {0}`,bkNever:`nog nooit gemaakt`,restored:`{0} ritten verwerkt, waarvan {1} nieuw.`,badFile:`Dit is geen geldig RitManager-backupbestand.`,noStore:`Opslag is niet beschikbaar. Open de app via het beginscherm en niet in een privétabblad.`,w500:`🚨 Privé-grens bereikt: {0} km dit jaar (grens 500 km, Nederlandse regel).`,w400:`⚠️ Let op: {0} km privé dit jaar. Nog {1} km tot de grens van 500 km (Nederlandse regel).`,calibB:`🔧 De laatste {0} eindstanden zijn geschat via GPS. Vul bij je volgende rit de echte stand van de kilometerteller in.`,hintCal:`🔧 De laatste standen zijn geschat via GPS. Kijk nu op de teller van de auto en vul de echte stand in.`,hintAuto:`Automatisch overgenomen van je vorige rit. Pas aan als dat niet klopt.`,csvH:`Kenteken|Datum|Starttijd|Eindtijd|Type|Beginstand|Eindstand|Kilometers|GPS-km|Vertrekadres|Bestemming|Omschrijving|Tussenstops`,csvF:`Rittenadministratie_`,addStop:`📍 TUSSENSTOP`,stopN:`Tussenstop {0}`,stopSaved:`Tussenstop {0} opgeslagen`,stopNoteL:`Waar ben je? (optioneel)`,stopNotePh:`Bijv. Firma Janssen`,micHint:`Tip: tik in het veld en gebruik de microfoon op je toetsenbord om in te spreken.`,mic:`🎤 Inspreken`,listening:`🎙️ Luisteren… tik om te stoppen`,micFail:`Inspreken in de app lukt hier niet. Gebruik de microfoon op je toetsenbord.`,skip:`Overslaan`,addrL:`Adres`,startNoteL:`Vertrekplek (optioneel)`,startNotePh:`Bijv. kantoor of thuis`,endNoteL:`Bestemming / bij wie (optioneel)`,endNotePh:`Bijv. Firma Janssen`},
+nogps:`Geen GPS beschikbaar op dit toestel.`,gpserr:`GPS-fout: {0} (controleer Locatievoorzieningen)`,wakeOk:`Houd de app open. Het scherm blijft automatisch aan.`,wakeNo:`Zet Instellingen › Scherm › Automatisch vergrendelen op Nooit en houd de app open.`,stopInfo:`GPS-afstand: {0} km`,stopBeg:` · beginstand {0}`,stopSug:`. Eindstand is voorgesteld via GPS: controleer met de teller van de auto en pas aan als die afwijkt.`,errLow:`De eindstand is lager dan de beginstand.`,confirmDiscard:`Deze rit definitief weggooien?`,nodesc:`Geen omschrijving`,none:`Nog geen ritten. Tik op START RIT.`,from2:`Van: `,to2:`Naar: `,addrSoon:`adres volgt zodra je online bent`,unk:`onbekend`,odoL:`Teller: `,est:` (geschat)`,confirmDel:`Deze rit verwijderen?`,bk:`💾 Maak een backup ({0}). Tik op Backup en bewaar het bestand in Bestanden/iCloud.`,bkLast:`laatste: {0}`,bkNever:`nog nooit gemaakt`,restored:`{0} ritten verwerkt, waarvan {1} nieuw.`,badFile:`Dit is geen geldig RitManager-backupbestand.`,noStore:`Opslag is niet beschikbaar. Open de app via het beginscherm en niet in een privétabblad.`,w500:`🚨 Privé-grens bereikt: {0} km dit jaar (grens 500 km, Nederlandse regel).`,w400:`⚠️ Let op: {0} km privé dit jaar. Nog {1} km tot de grens van 500 km (Nederlandse regel).`,calibB:`🔧 De laatste {0} eindstanden zijn geschat via GPS. Vul bij je volgende rit de echte stand van de kilometerteller in.`,hintCal:`🔧 De laatste standen zijn geschat via GPS. Kijk nu op de teller van de auto en vul de echte stand in.`,hintAuto:`Automatisch overgenomen van je vorige rit. Pas aan als dat niet klopt.`,csvH:`Kenteken|Datum|Starttijd|Eindtijd|Type|Beginstand|Eindstand|Kilometers|GPS-km|Vertrekadres|Bestemming|Omschrijving|Tussenstops|Afwijkende route|Privé-omrijkm|Niet geregistreerd (km)`,csvF:`Rittenadministratie_`,addStop:`📍 TUSSENSTOP`,stopN:`Tussenstop {0}`,stopSaved:`Tussenstop {0} opgeslagen`,stopNoteL:`Waar ben je? (optioneel)`,stopNotePh:`Bijv. Firma Janssen`,micHint:`Tip: tik in het veld en gebruik de microfoon op je toetsenbord om in te spreken.`,mic:`🎤 Inspreken`,listening:`🎙️ Luisteren… tik om te stoppen`,micFail:`Inspreken in de app lukt hier niet. Gebruik de microfoon op je toetsenbord.`,skip:`Overslaan`,addrL:`Adres`,startNoteL:`Vertrekplek (optioneel)`,startNotePh:`Bijv. kantoor of thuis`,endNoteL:`Bestemming / bij wie (optioneel)`,endNotePh:`Bijv. Firma Janssen`,etappeBtn:`↪ ETAPPE AFSLUITEN`,etappeTitle:`Etappe afsluiten`,etappeSave:`Opslaan en volgende etappe starten`,etappeOdo:`Vul de eindstand van de teller in om de etappe af te sluiten.`,gapMsg:`Sinds je vorige rit (eindstand {0}) zijn {1} km niet geregistreerd (nu {2}). Wat was dat?`,gapPriv:`Privérit toevoegen`,gapBiz:`Zakelijke rit toevoegen`,gapKeep:`Zo laten (wordt gemarkeerd)`,gapLow:`De beginstand ({0}) is lager dan de eindstand van je vorige rit ({1}). Toch doorgaan?`,gapWarn:`⚠ {0} km niet verklaard vóór deze rit`,manualDesc:`Achteraf toegevoegd: niet geregistreerde kilometers`,dateL:`Datum`,routeL:`Afwijkende route (alleen als je niet de gebruikelijke route reed)`,routePh:`Bijv. via A12 i.v.m. wegwerkzaamheden`,omrijL:`Privé-omrijkilometers (alleen bij zakelijke rit met privé-omweg)`,omrijPh:`Bijv. 4`,routeLine:`Route: `,omrijLine:`Privé-omrijkm: `,carBtn:`Auto`,carTitle:`Autogegevens`,carMake:`Merk`,carModel:`Model / type`,carFrom:`Beschikbaar vanaf`,carTo:`Beschikbaar tot (indien bekend)`,carHelp:`Deze gegevens komen bovenaan elk CSV-rapport.`,carCsv:`Merk|Type|Kenteken|Beschikbaar vanaf|Beschikbaar tot`},
 fr:{on:`en ligne`,off:`hors ligne`,dist:`Distance (GPS)`,time:`Durée`,prec:`Précision GPS`,start:`DÉMARRER LE TRAJET`,stop:`ARRÊTER LE TRAJET`,km:`Kilomètres`,yr:`Cette année`,mo:`Ce mois-ci`,al:`Tout`,biz:`Pro`,prv:`Privé`,tot:`Total`,trips:`Trajets`,backup:`Sauvegarde / partage`,restore:`Restaurer`,newTrip:`Démarrer un trajet`,plate:`Immatriculation`,odo:`Kilométrage actuel (compteur)`,odoPh:`ex. 84210`,cancel:`Annuler`,endTrip:`Terminer le trajet`,desc:`Description / motif`,descPh:`Ex. visite client`,save:`Enregistrer`,discard:`Supprimer le trajet`,edit:`Modifier le trajet`,type:`Type`,begin:`Compteur de départ`,end:`Compteur d'arrivée`,from:`Adresse de départ`,to:`Destination`,descS:`Description`,del:`Supprimer`,close:`Fermer`,
-nogps:`GPS indisponible sur cet appareil.`,gpserr:`Erreur GPS : {0} (vérifiez les services de localisation)`,wakeOk:`Gardez l'app ouverte. L'écran reste allumé automatiquement.`,wakeNo:`Réglages › Affichage › Verrouillage auto : Jamais, et gardez l'app ouverte.`,stopInfo:`Distance GPS : {0} km`,stopBeg:` · départ {0}`,stopSug:`. Compteur d'arrivée proposé via GPS : vérifiez-le avec celui du véhicule et corrigez-le s'il diffère.`,errLow:`Le compteur d'arrivée est inférieur à celui de départ.`,confirmDiscard:`Supprimer définitivement ce trajet ?`,nodesc:`Sans description`,none:`Aucun trajet. Appuyez sur DÉMARRER LE TRAJET.`,from2:`De : `,to2:`À : `,addrSoon:`adresse dès que vous êtes en ligne`,unk:`inconnu`,odoL:`Compteur : `,est:` (estimé)`,confirmDel:`Supprimer ce trajet ?`,bk:`💾 Faites une sauvegarde ({0}). Appuyez sur Sauvegarde et enregistrez le fichier dans Fichiers/iCloud.`,bkLast:`dernière : {0}`,bkNever:`jamais faite`,restored:`{0} trajets traités, dont {1} nouveaux.`,badFile:`Ce n'est pas un fichier de sauvegarde RitManager valide.`,noStore:`Stockage indisponible. Ouvrez l'app depuis l'écran d'accueil, pas en navigation privée.`,w500:`🚨 Limite privée atteinte : {0} km cette année (limite 500 km, règle néerlandaise).`,w400:`⚠️ Attention : {0} km privés cette année. Encore {1} km avant la limite de 500 km (règle néerlandaise).`,calibB:`🔧 Les {0} derniers compteurs d'arrivée sont estimés par GPS. Saisissez le vrai kilométrage au prochain trajet.`,hintCal:`🔧 Les derniers compteurs sont estimés par GPS. Relevez le compteur du véhicule et saisissez la vraie valeur.`,hintAuto:`Repris du trajet précédent. Corrigez-le s'il est faux.`,csvH:`Immatriculation|Date|Heure de début|Heure de fin|Type|Compteur départ|Compteur arrivée|Kilomètres|km GPS|Adresse de départ|Destination|Description|Étapes`,csvF:`Trajets_`,addStop:`📍 ÉTAPE`,stopN:`Étape {0}`,stopSaved:`Étape {0} enregistrée`,stopNoteL:`Où êtes-vous ? (facultatif)`,stopNotePh:`Ex. Société Janssen`,micHint:`Astuce : touchez le champ et utilisez le micro du clavier pour dicter.`,mic:`🎤 Dicter`,listening:`🎙️ Écoute… touchez pour arrêter`,micFail:`La dictée dans l'app n'est pas disponible ici. Utilisez le micro du clavier.`,skip:`Passer`,addrL:`Adresse`,startNoteL:`Point de départ (facultatif)`,startNotePh:`Ex. bureau ou domicile`,endNoteL:`Destination / chez qui (facultatif)`,endNotePh:`Ex. Société Janssen`},
+nogps:`GPS indisponible sur cet appareil.`,gpserr:`Erreur GPS : {0} (vérifiez les services de localisation)`,wakeOk:`Gardez l'app ouverte. L'écran reste allumé automatiquement.`,wakeNo:`Réglages › Affichage › Verrouillage auto : Jamais, et gardez l'app ouverte.`,stopInfo:`Distance GPS : {0} km`,stopBeg:` · départ {0}`,stopSug:`. Compteur d'arrivée proposé via GPS : vérifiez-le avec celui du véhicule et corrigez-le s'il diffère.`,errLow:`Le compteur d'arrivée est inférieur à celui de départ.`,confirmDiscard:`Supprimer définitivement ce trajet ?`,nodesc:`Sans description`,none:`Aucun trajet. Appuyez sur DÉMARRER LE TRAJET.`,from2:`De : `,to2:`À : `,addrSoon:`adresse dès que vous êtes en ligne`,unk:`inconnu`,odoL:`Compteur : `,est:` (estimé)`,confirmDel:`Supprimer ce trajet ?`,bk:`💾 Faites une sauvegarde ({0}). Appuyez sur Sauvegarde et enregistrez le fichier dans Fichiers/iCloud.`,bkLast:`dernière : {0}`,bkNever:`jamais faite`,restored:`{0} trajets traités, dont {1} nouveaux.`,badFile:`Ce n'est pas un fichier de sauvegarde RitManager valide.`,noStore:`Stockage indisponible. Ouvrez l'app depuis l'écran d'accueil, pas en navigation privée.`,w500:`🚨 Limite privée atteinte : {0} km cette année (limite 500 km, règle néerlandaise).`,w400:`⚠️ Attention : {0} km privés cette année. Encore {1} km avant la limite de 500 km (règle néerlandaise).`,calibB:`🔧 Les {0} derniers compteurs d'arrivée sont estimés par GPS. Saisissez le vrai kilométrage au prochain trajet.`,hintCal:`🔧 Les derniers compteurs sont estimés par GPS. Relevez le compteur du véhicule et saisissez la vraie valeur.`,hintAuto:`Repris du trajet précédent. Corrigez-le s'il est faux.`,csvH:`Immatriculation|Date|Heure de début|Heure de fin|Type|Compteur départ|Compteur arrivée|Kilomètres|km GPS|Adresse de départ|Destination|Description|Étapes|Itinéraire différent|Km détour privé|Non enregistrés (km)`,csvF:`Trajets_`,addStop:`📍 ÉTAPE`,stopN:`Étape {0}`,stopSaved:`Étape {0} enregistrée`,stopNoteL:`Où êtes-vous ? (facultatif)`,stopNotePh:`Ex. Société Janssen`,micHint:`Astuce : touchez le champ et utilisez le micro du clavier pour dicter.`,mic:`🎤 Dicter`,listening:`🎙️ Écoute… touchez pour arrêter`,micFail:`La dictée dans l'app n'est pas disponible ici. Utilisez le micro du clavier.`,skip:`Passer`,addrL:`Adresse`,startNoteL:`Point de départ (facultatif)`,startNotePh:`Ex. bureau ou domicile`,endNoteL:`Destination / chez qui (facultatif)`,endNotePh:`Ex. Société Janssen`,etappeBtn:`↪ TERMINER L’ÉTAPE`,etappeTitle:`Terminer l’étape`,etappeSave:`Enregistrer et démarrer l’étape suivante`,etappeOdo:`Saisissez le compteur d’arrivée pour terminer l’étape.`,gapMsg:`Depuis votre dernier trajet (compteur d’arrivée {0}), {1} km n’ont pas été enregistrés (maintenant {2}). De quoi s’agissait-il ?`,gapPriv:`Ajouter un trajet privé`,gapBiz:`Ajouter un trajet pro`,gapKeep:`Laisser tel quel (sera signalé)`,gapLow:`Le compteur de départ ({0}) est inférieur au compteur d’arrivée du trajet précédent ({1}). Continuer quand même ?`,gapWarn:`⚠ {0} km non justifiés avant ce trajet`,manualDesc:`Ajouté après coup : kilomètres non enregistrés`,dateL:`Date`,routeL:`Itinéraire différent (seulement si ce n’était pas l’itinéraire habituel)`,routePh:`Ex. via l’A12 à cause de travaux`,omrijL:`Km de détour privé (seulement pour un trajet pro avec détour privé)`,omrijPh:`Ex. 4`,routeLine:`Itinéraire : `,omrijLine:`Km détour privé : `,carBtn:`Voiture`,carTitle:`Données du véhicule`,carMake:`Marque`,carModel:`Modèle / type`,carFrom:`Disponible depuis`,carTo:`Disponible jusqu’au (si connu)`,carHelp:`Ces données figurent en haut de chaque rapport CSV.`,carCsv:`Marque|Modèle|Immatriculation|Disponible depuis|Disponible jusqu’au`},
 tr:{on:`çevrimiçi`,off:`çevrimdışı`,dist:`Mesafe (GPS)`,time:`Süre`,prec:`GPS hassasiyeti`,start:`SÜRÜŞÜ BAŞLAT`,stop:`SÜRÜŞÜ BİTİR`,km:`Kilometre`,yr:`Bu yıl`,mo:`Bu ay`,al:`Tümü`,biz:`İş`,prv:`Özel`,tot:`Toplam`,trips:`Sürüşler`,backup:`Yedek / paylaş`,restore:`Geri yükle`,newTrip:`Sürüşü başlat`,plate:`Plaka`,odo:`Şu anki kilometre sayacı (araç)`,odoPh:`örn. 84210`,cancel:`İptal`,endTrip:`Sürüşü tamamla`,desc:`Açıklama / amaç`,descPh:`Örn. müşteri ziyareti`,save:`Kaydet`,discard:`Sürüşü sil`,edit:`Sürüşü düzenle`,type:`Tür`,begin:`Başlangıç sayacı`,end:`Bitiş sayacı`,from:`Çıkış adresi`,to:`Varış adresi`,descS:`Açıklama`,del:`Sil`,close:`Kapat`,
-nogps:`Bu cihazda GPS kullanılamıyor.`,gpserr:`GPS hatası: {0} (Konum Servislerini kontrol edin)`,wakeOk:`Uygulamayı açık tutun. Ekran otomatik olarak açık kalır.`,wakeNo:`Ayarlar › Ekran › Otomatik Kilit: Hiçbir Zaman yapın ve uygulamayı açık tutun.`,stopInfo:`GPS mesafesi: {0} km`,stopBeg:` · başlangıç {0}`,stopSug:`. Bitiş sayacı GPS ile önerildi: aracın sayacıyla karşılaştırın, farklıysa düzeltin.`,errLow:`Bitiş sayacı başlangıç sayacından düşük olamaz.`,confirmDiscard:`Bu sürüş kalıcı olarak silinsin mi?`,nodesc:`Açıklama yok`,none:`Henüz sürüş yok. SÜRÜŞÜ BAŞLAT düğmesine dokunun.`,from2:`Nereden: `,to2:`Nereye: `,addrSoon:`çevrimiçi olunca adres bulunacak`,unk:`bilinmiyor`,odoL:`Sayaç: `,est:` (tahmini)`,confirmDel:`Bu sürüş silinsin mi?`,bk:`💾 Yedek alın ({0}). Yedek düğmesine dokunup dosyayı Dosyalar/iCloud'a kaydedin.`,bkLast:`son: {0}`,bkNever:`hiç alınmadı`,restored:`{0} sürüş işlendi, {1} tanesi yeni.`,badFile:`Bu geçerli bir RitManager yedek dosyası değil.`,noStore:`Depolama kullanılamıyor. Uygulamayı ana ekrandan açın, gizli sekmeden değil.`,w500:`🚨 Özel sürüş sınırına ulaşıldı: bu yıl {0} km (sınır 500 km, Hollanda kuralı).`,w400:`⚠️ Dikkat: bu yıl {0} km özel sürüş. 500 km sınırına {1} km kaldı (Hollanda kuralı).`,calibB:`🔧 Son {0} bitiş sayacı GPS tahminidir. Bir sonraki sürüşte aracın gerçek sayacını girin.`,hintCal:`🔧 Son sayaç değerleri GPS tahminidir. Aracın sayacına bakıp gerçek değeri girin.`,hintAuto:`Önceki sürüşten otomatik alındı. Yanlışsa düzeltin.`,csvH:`Plaka|Tarih|Başlangıç saati|Bitiş saati|Tür|Başlangıç sayacı|Bitiş sayacı|Kilometre|GPS km|Çıkış adresi|Varış adresi|Açıklama|Ara duraklar`,csvF:`Surusler_`,addStop:`📍 ARA DURAK`,stopN:`Ara durak {0}`,stopSaved:`Ara durak {0} kaydedildi`,stopNoteL:`Neredesiniz? (isteğe bağlı)`,stopNotePh:`Örn. Janssen Firması`,micHint:`İpucu: alana dokunun ve klavyedeki mikrofonla konuşun.`,mic:`🎤 Sesle yaz`,listening:`🎙️ Dinleniyor… durdurmak için dokunun`,micFail:`Uygulama içinde sesle yazma burada çalışmıyor. Klavyedeki mikrofonu kullanın.`,skip:`Atla`,addrL:`Adres`,startNoteL:`Çıkış yeri (isteğe bağlı)`,startNotePh:`Örn. ofis veya ev`,endNoteL:`Varış / kimde (isteğe bağlı)`,endNotePh:`Örn. Janssen Firması`}
+nogps:`Bu cihazda GPS kullanılamıyor.`,gpserr:`GPS hatası: {0} (Konum Servislerini kontrol edin)`,wakeOk:`Uygulamayı açık tutun. Ekran otomatik olarak açık kalır.`,wakeNo:`Ayarlar › Ekran › Otomatik Kilit: Hiçbir Zaman yapın ve uygulamayı açık tutun.`,stopInfo:`GPS mesafesi: {0} km`,stopBeg:` · başlangıç {0}`,stopSug:`. Bitiş sayacı GPS ile önerildi: aracın sayacıyla karşılaştırın, farklıysa düzeltin.`,errLow:`Bitiş sayacı başlangıç sayacından düşük olamaz.`,confirmDiscard:`Bu sürüş kalıcı olarak silinsin mi?`,nodesc:`Açıklama yok`,none:`Henüz sürüş yok. SÜRÜŞÜ BAŞLAT düğmesine dokunun.`,from2:`Nereden: `,to2:`Nereye: `,addrSoon:`çevrimiçi olunca adres bulunacak`,unk:`bilinmiyor`,odoL:`Sayaç: `,est:` (tahmini)`,confirmDel:`Bu sürüş silinsin mi?`,bk:`💾 Yedek alın ({0}). Yedek düğmesine dokunup dosyayı Dosyalar/iCloud'a kaydedin.`,bkLast:`son: {0}`,bkNever:`hiç alınmadı`,restored:`{0} sürüş işlendi, {1} tanesi yeni.`,badFile:`Bu geçerli bir RitManager yedek dosyası değil.`,noStore:`Depolama kullanılamıyor. Uygulamayı ana ekrandan açın, gizli sekmeden değil.`,w500:`🚨 Özel sürüş sınırına ulaşıldı: bu yıl {0} km (sınır 500 km, Hollanda kuralı).`,w400:`⚠️ Dikkat: bu yıl {0} km özel sürüş. 500 km sınırına {1} km kaldı (Hollanda kuralı).`,calibB:`🔧 Son {0} bitiş sayacı GPS tahminidir. Bir sonraki sürüşte aracın gerçek sayacını girin.`,hintCal:`🔧 Son sayaç değerleri GPS tahminidir. Aracın sayacına bakıp gerçek değeri girin.`,hintAuto:`Önceki sürüşten otomatik alındı. Yanlışsa düzeltin.`,csvH:`Plaka|Tarih|Başlangıç saati|Bitiş saati|Tür|Başlangıç sayacı|Bitiş sayacı|Kilometre|GPS km|Çıkış adresi|Varış adresi|Açıklama|Ara duraklar|Farklı güzergâh|Özel sapma km|Kaydedilmemiş (km)`,csvF:`Surusler_`,addStop:`📍 ARA DURAK`,stopN:`Ara durak {0}`,stopSaved:`Ara durak {0} kaydedildi`,stopNoteL:`Neredesiniz? (isteğe bağlı)`,stopNotePh:`Örn. Janssen Firması`,micHint:`İpucu: alana dokunun ve klavyedeki mikrofonla konuşun.`,mic:`🎤 Sesle yaz`,listening:`🎙️ Dinleniyor… durdurmak için dokunun`,micFail:`Uygulama içinde sesle yazma burada çalışmıyor. Klavyedeki mikrofonu kullanın.`,skip:`Atla`,addrL:`Adres`,startNoteL:`Çıkış yeri (isteğe bağlı)`,startNotePh:`Örn. ofis veya ev`,endNoteL:`Varış / kimde (isteğe bağlı)`,endNotePh:`Örn. Janssen Firması`,etappeBtn:`↪ ETABI BİTİR`,etappeTitle:`Etabı bitir`,etappeSave:`Kaydet ve sonraki etabı başlat`,etappeOdo:`Etabı bitirmek için bitiş sayacını girin.`,gapMsg:`Önceki sürüşünüzden beri (bitiş sayacı {0}) {1} km kaydedilmedi (şimdi {2}). Bu neydi?`,gapPriv:`Özel sürüş ekle`,gapBiz:`İş sürüşü ekle`,gapKeep:`Olduğu gibi bırak (işaretlenir)`,gapLow:`Başlangıç sayacı ({0}) önceki sürüşün bitiş sayacından ({1}) düşük. Yine de devam edilsin mi?`,gapWarn:`⚠ Bu sürüşten önce {0} km açıklanmadı`,manualDesc:`Sonradan eklendi: kaydedilmemiş kilometreler`,dateL:`Tarih`,routeL:`Farklı güzergâh (yalnızca olağan güzergâhı kullanmadıysanız)`,routePh:`Örn. yol çalışması nedeniyle A12 üzerinden`,omrijL:`Özel yol sapması km (yalnızca özel sapmalı iş sürüşünde)`,omrijPh:`Örn. 4`,routeLine:`Güzergâh: `,omrijLine:`Özel sapma km: `,carBtn:`Araç`,carTitle:`Araç bilgileri`,carMake:`Marka`,carModel:`Model / tip`,carFrom:`Kullanım başlangıcı`,carTo:`Kullanım bitişi (biliniyorsa)`,carHelp:`Bu bilgiler her CSV raporunun başında yer alır.`,carCsv:`Marka|Model|Plaka|Kullanım başlangıcı|Kullanım bitişi`}
 };
 var LOC=navigator.language||'en',LG=LOC.slice(0,2).toLowerCase();if(!T[LG])LG='en';
 var DEC=',';try{DEC=(1.5).toLocaleString(LOC).indexOf(',')>-1?',':'.'}catch(e){LOC='en'}
@@ -175,6 +199,9 @@ function dist(a,b){var R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*
  var x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)*Math.sin(dn/2);
  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
 function km(t){return t.kmBegin!=null&&t.kmEind!=null?t.kmEind-t.kmBegin:Math.round(t.gps*10)/10}
+function om(t){var o=t.type==='Zakelijk'?(parseFloat(t.omrij)||0):0;return Math.max(0,Math.min(o,km(t)))}
+function plateKey(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function lastTrip(kt){var k=plateKey(kt),s=trips.filter(function(t){return t.kmEind!=null&&(!k||!t.kenteken||plateKey(t.kenteken)===k)}).sort(function(a,b){return b.id-a.id});return s.length?s[0]:null}
 function lastEind(){var s=trips.filter(function(t){return t.kmEind!=null}).sort(function(a,b){return b.id-a.id});return s.length?s[0].kmEind:null}
 function estCount(){var s=trips.slice().sort(function(a,b){return b.id-a.id}),c=0;
  for(var i=0;i<s.length;i++){if(!s[i].eindGps)break;c++;if(s[i].begReal)break}return c}
@@ -185,8 +212,8 @@ function totals(){
  trips.forEach(function(t){var d=new Date(t.start);
   if(p==='y'&&d.getFullYear()!==n.getFullYear())return;
   if(p==='m'&&(d.getFullYear()!==n.getFullYear()||d.getMonth()!==n.getMonth()))return;
-  if(t.type==='Zakelijk')z+=km(t);else pr+=km(t)});
- var jp=0;trips.forEach(function(t){if(t.type!=='Zakelijk'&&new Date(t.start).getFullYear()===n.getFullYear())jp+=km(t)});
+  if(t.type==='Zakelijk'){var o=om(t);z+=km(t)-o;pr+=o}else pr+=km(t)});
+ var jp=0;trips.forEach(function(t){if(new Date(t.start).getFullYear()===n.getFullYear())jp+=t.type!=='Zakelijk'?km(t):om(t)});
  jp=Math.round(jp*10)/10;var w=$('warn');
  if(jp>=500){w.hidden=false;w.className='warn red';w.textContent=_('w500',fmt(jp))}
  else if(jp>=400){w.hidden=false;w.className='warn';w.textContent=_('w400',fmt(jp),fmt(Math.round((500-jp)*10)/10))}
@@ -197,10 +224,13 @@ function totals(){
 function driving(){return active&&!active.end}
 
 /* ---------- Rit starten / bijhouden ---------- */
-async function startTrip(type){
- var kt=$('kenteken').value.trim().toUpperCase();
+async function startTrip(type,skipGap){
+ var kt=$('kenteken').value.trim().toUpperCase(),kb=num($('kmBegin').value),lt=kb!=null?lastTrip(kt):null,g=lt?kb-lt.kmEind:0;
+ if(!skipGap&&lt){
+  if(g>0){pendStart=type;pendLast=lt;$('gapMsg').textContent=_('gapMsg',lt.kmEind,fmt(g),kb);openM('mGap');return}
+  if(g<0&&!confirm(_('gapLow',kb,lt.kmEind)))return}
  active={id:Date.now(),start:new Date().toISOString(),end:null,type:type,kenteken:kt,kmBegin:num($('kmBegin').value),begReal:sugBegin==null||num($('kmBegin').value)!==sugBegin,kmEind:null,sNote:$('sNote').value.trim(),eNote:'',
-  gps:0,sLat:null,sLng:null,eLat:null,eLng:null,sAddr:'',eAddr:'',desc:'',stops:[]};
+  gps:0,sLat:null,sLng:null,eLat:null,eLng:null,sAddr:'',eAddr:'',desc:'',stops:[],gap:g!==0?g:0};
  await put('kv',kt,'kenteken');await put('kv',active,'active');
  stopRec();closeM('mStart');runTrip();
 }
@@ -225,7 +255,7 @@ function onPos(p){
 }
 function showTime(){if(!active)return;var s=Math.floor((Date.now()-new Date(active.start))/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);
  $('time').textContent=(h?h+':':'')+String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-function updStopBtn(){var n=driving()&&active.stops?active.stops.length:0;$('bStop').textContent=_('addStop')+(n?' ('+n+')':'')}
+function updStopBtn(){$('bStop').textContent=_('etappeBtn')}
 function setDriving(on){var b=$('main');b.classList.toggle('on',on);b.textContent=_(on?'stop':'start');$('bStop').hidden=!on;if(on)updStopBtn();
  $('note').textContent=on?_('wakeLock' in navigator?'wakeOk':'wakeNo'):'';
  if(!on){$('km').textContent=fmt('0.0');$('time').textContent='00:00';$('acc').textContent='–'}}
@@ -262,6 +292,23 @@ async function addStop(){
   if(!active||active.end)return;st.lat=p.coords.latitude;st.lng=p.coords.longitude;put('kv',active,'active')},
   function(){},{enableHighAccuracy:true,maximumAge:5000,timeout:8000});
 }
+async function addEtappe(){
+ if(!driving())return;
+ active.etappe=true;await stopTrip();
+}
+async function startNext(p){
+ active={id:Math.max(Date.now(),p.id+1),start:new Date().toISOString(),end:null,type:p.type,kenteken:p.kenteken,kmBegin:p.kmEind,begReal:!p.eindGps,kmEind:null,sNote:p.eNote||'',eNote:'',
+  gps:0,sLat:p.eLat,sLng:p.eLng,eLat:p.eLat,eLng:p.eLng,sAddr:p.eAddr||'',eAddr:'',desc:'',stops:[],gap:0,leg:(p.leg||1)+1};
+ await put('kv',active,'active');runTrip();
+}
+async function fillGap(kind){
+ var lt=pendLast,kb=num($('kmBegin').value),id=lt.id+1,when=lt.end||lt.start;
+ while(trips.some(function(x){return x.id===id}))id++;
+ var t={id:id,start:when,end:when,type:kind,kenteken:lt.kenteken||$('kenteken').value.trim().toUpperCase(),kmBegin:lt.kmEind,begReal:true,kmEind:kb,eindGps:false,gps:0,
+  sLat:null,sLng:null,eLat:null,eLng:null,sAddr:'',eAddr:'',sNote:'',eNote:'',desc:_('manualDesc'),stops:[],manual:true,gap:0};
+ await put('trips',t);await load();banner();closeM('mGap');
+ if(kind==='Zakelijk')openEdit(id);else startTrip(pendStart,true);
+}
 async function stopTrip(){
  if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;clearInterval(tick);
  if(wake){wake.release().catch(function(){});wake=null}
@@ -270,13 +317,19 @@ async function stopTrip(){
 function openStop(){
  sugEind=active.kmBegin!=null?active.kmBegin+Math.round(active.gps):null;
  $('stopInfo').textContent=_('stopInfo',fmt(active.gps.toFixed(1)))+(active.kmBegin!=null?_('stopBeg',active.kmBegin):'')+(sugEind!=null?_('stopSug'):'');
- $('kmEind').value=sugEind==null?'':sugEind;$('desc').value='';$('eNote').value='';$('fHint').textContent=_('micHint');$('fMic').textContent=_('mic');openM('mStop');
+ $('kmEind').value=sugEind==null?'':sugEind;$('desc').value='';$('eNote').value='';$('fHint').textContent=_('micHint');$('fMic').textContent=_('mic');
+ var et=!!active.etappe;$('stopTitle').textContent=_(et?'etappeTitle':'endTrip');$('fSave').textContent=_(et?'etappeSave':'save');
+ $('fExtra').hidden=active.type!=='Zakelijk';$('fRoute').value='';$('fOmrij').value='';openM('mStop');
 }
 async function finishTrip(){
- var e=num($('kmEind').value);
+ var e=num($('kmEind').value),et=!!active.etappe;
+ if(et&&e==null){alert(_('etappeOdo'));return}
  if(e!=null&&active.kmBegin!=null&&e<active.kmBegin){alert(_('errLow'));return}
  active.kmEind=e;active.eindGps=e!=null&&e===sugEind;active.desc=$('desc').value.trim();active.eNote=$('eNote').value.trim();stopRec();active.gps=Math.round(active.gps*1000)/1000;
- await put('trips',active);await del('kv','active');active=null;
+ active.route=$('fRoute').value.trim();var o=parseFloat(($('fOmrij').value||'').replace(',','.'));active.omrij=active.type==='Zakelijk'&&o>0?o:0;
+ var done=active;delete done.etappe;done.leg=done.leg||1;
+ await put('trips',done);
+ if(et)await startNext(done);else{await del('kv','active');active=null}
  closeM('mStop');await load();lookup();banner();
 }
 async function discardTrip(){if(!confirm(_('confirmDiscard')))return;stopRec();await del('kv','active');active=null;closeM('mStop')}
@@ -293,6 +346,9 @@ function render(){
   it.appendChild(el('div','sub',_('from2')+(t.sNote?t.sNote+' · ':'')+(t.sAddr||(t.sLat!=null?_('addrSoon'):_('unk')))));
   it.appendChild(el('div','sub',_('to2')+(t.eNote?t.eNote+' · ':'')+(t.eAddr||(t.eLat!=null?_('addrSoon'):_('unk')))));
   (t.stops||[]).forEach(function(s,i){it.appendChild(el('div','sub','📍 '+_('stopN',i+1)+' · '+hm(new Date(s.t))+(s.note?' · '+s.note:'')+' · '+(s.addr||(s.lat!=null?_('addrSoon'):_('unk')))))});
+  if(t.route)it.appendChild(el('div','sub',_('routeLine')+t.route));
+  if(om(t))it.appendChild(el('div','sub',_('omrijLine')+fmt(om(t))));
+  if(t.gap){var gw=el('div','sub',_('gapWarn',fmt(Math.abs(t.gap))));gw.style.color='#d97706';it.appendChild(gw)}
   it.appendChild(el('div','sub',_('odoL')+q(t.kmBegin)+' → '+q(t.kmEind)+(t.eindGps?_('est'):'')+' · GPS: '+fmt(t.gps.toFixed(1))+' km'));
   it.appendChild(el('div','d',dsc(t)));
   it.onclick=function(){openEdit(t.id)};L.appendChild(it)});
@@ -307,15 +363,26 @@ function openEdit(id){
  var t=trips.filter(function(x){return x.id===id})[0];if(!t)return;editId=id;
  $('eType').value=t.type;$('eKt').value=t.kenteken||'';$('eB').value=t.kmBegin==null?'':t.kmBegin;$('eE').value=t.kmEind==null?'':t.kmEind;
  $('eSA').value=t.sAddr||'';$('eSN').value=t.sNote||'';$('eEN').value=t.eNote||'';$('eEA').value=t.eAddr||'';$('eD').value=t.desc==='Geen omschrijving'?'':t.desc;
+ $('eRoute').value=t.route||'';$('eOmrij').value=t.omrij||'';
+ $('eDateW').hidden=!t.manual;if(t.manual){var dd=new Date(t.start);$('eDate').value=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0')}
  editStops=JSON.parse(JSON.stringify(t.stops||[]));buildStops();openM('mEdit');
 }
 async function saveEdit(){
  var t=trips.filter(function(x){return x.id===editId})[0];
  t.type=$('eType').value;t.kenteken=$('eKt').value.trim().toUpperCase();t.kmBegin=num($('eB').value);var ne=num($('eE').value);if(ne!==t.kmEind)t.eindGps=false;t.kmEind=ne;
  t.sAddr=$('eSA').value.trim();t.sNote=$('eSN').value.trim();t.eNote=$('eEN').value.trim();t.eAddr=$('eEA').value.trim();t.desc=$('eD').value.trim();t.stops=editStops.map(function(s){s.addr=(s.addr||'').trim();s.note=(s.note||'').trim();return s});
+ t.route=$('eRoute').value.trim();var eo=parseFloat(($('eOmrij').value||'').replace(',','.'));t.omrij=eo>0?eo:0;
+ if(t.manual&&$('eDate').value){var nd=new Date($('eDate').value+'T12:00:00');t.start=nd.toISOString();t.end=t.start}
  await put('trips',t);closeM('mEdit');render();
 }
 async function delTrip(){if(!confirm(_('confirmDel')))return;await del('trips',editId);closeM('mEdit');await load();banner()}
+
+/* ---------- Autogegevens ---------- */
+function openCar(){$('cMake').value=car.make||'';$('cModel').value=car.model||'';$('cPlate').value=car.plate||$('kenteken').value||'';$('cFrom').value=car.from||'';$('cTo').value=car.to||'';openM('mCar')}
+async function saveCar(){
+ car={make:$('cMake').value.trim(),model:$('cModel').value.trim(),plate:$('cPlate').value.trim().toUpperCase(),from:$('cFrom').value,to:$('cTo').value};
+ await put('kv',car,'car');if(car.plate){await put('kv',car.plate,'kenteken');$('kenteken').value=car.plate}closeM('mCar');
+}
 
 /* ---------- Adressen opzoeken zodra er wifi is (OpenStreetMap, gratis) ---------- */
 async function rev(la,lo){try{var r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language='+LG+'&lat='+la+'&lon='+lo);
@@ -342,18 +409,20 @@ async function out(name,text,type){
 async function exportCsv(){
  var rows=[_('csvH').split('|').join(SEP)];
  trips.slice().sort(function(a,b){return a.id-b.id}).forEach(function(t){var d=new Date(t.start),e=t.end?new Date(t.end):null;
-  rows.push([t.kenteken,d.toLocaleDateString(LOC),hm(d),e?hm(e):'',tp(t.type),t.kmBegin,t.kmEind,fmt(km(t)),fmt(t.gps.toFixed(2)),[t.sNote,t.sAddr].filter(Boolean).join(' – '),[t.eNote,t.eAddr].filter(Boolean).join(' – '),dsc(t),(t.stops||[]).map(function(s){return [hm(new Date(s.t)),s.note,s.addr||(s.lat!=null?s.lat.toFixed(5)+' '+s.lng.toFixed(5):'')].filter(Boolean).join(' – ')}).join(' | ')].map(cell).join(SEP))});
+  rows.push([t.kenteken,d.toLocaleDateString(LOC),hm(d),e?hm(e):'',tp(t.type),t.kmBegin,t.kmEind,fmt(km(t)),fmt(t.gps.toFixed(2)),[t.sNote,t.sAddr].filter(Boolean).join(' – '),[t.eNote,t.eAddr].filter(Boolean).join(' – '),dsc(t),(t.stops||[]).map(function(s){return [hm(new Date(s.t)),s.note,s.addr||(s.lat!=null?s.lat.toFixed(5)+' '+s.lng.toFixed(5):'')].filter(Boolean).join(' – ')}).join(' | '),t.route||'',om(t)?fmt(om(t)):'',t.gap?fmt(t.gap):''].map(cell).join(SEP))});
+ var cl=_('carCsv').split('|'),fd=function(v){return v?new Date(v+'T12:00:00').toLocaleDateString(LOC):''};
+ rows=[[cl[0],car.make],[cl[1],car.model],[cl[2],car.plate],[cl[3],fd(car.from)],[cl[4],fd(car.to)]].map(function(r){return r.map(cell).join(SEP)}).concat([''],rows);
  await out(_('csvF')+new Date().toISOString().slice(0,10)+'.csv','\ufeff'+rows.join('\r\n'),'text/csv');
 }
 async function exportJson(){
- var ok=await out('RitManager_backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({v:1,trips:trips}),'application/json');
+ var ok=await out('RitManager_backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({v:2,trips:trips,car:car}),'application/json');
  if(ok){await put('kv',Date.now(),'lastBackup');banner()}
 }
 async function importJson(ev){
  var f=ev.target.files[0];if(!f)return;
  try{var j=JSON.parse(await f.text());if(!j.trips||!j.trips.length)throw 0;
   var nw=j.trips.filter(function(x){return !trips.some(function(y){return y.id===x.id})}).length;
-  for(var i=0;i<j.trips.length;i++)await put('trips',j.trips[i]);await load();banner();alert(_('restored',j.trips.length,nw))}
+  for(var i=0;i<j.trips.length;i++)await put('trips',j.trips[i]);if(j.car&&!(car&&(car.make||car.plate))){car=j.car;await put('kv',car,'car')}await load();banner();alert(_('restored',j.trips.length,nw))}
  catch(e){alert(_('badFile'))}
  ev.target.value='';
 }
@@ -366,7 +435,7 @@ async function banner(){
 function net(){var n=$('net');n.textContent=_(navigator.onLine?'on':'off');n.className='pill'+(navigator.onLine?'':' off')}
 window.addEventListener('online',function(){net();lookup()});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){net();lookup()}});window.addEventListener('offline',net);
-$('bStop').onclick=addStop;$('nMic').onclick=function(){toggleMic('nText','nMic','nHint')};$('sMic').onclick=function(){toggleMic('sNote','sMic','sHint')};$('fMic').onclick=function(){toggleMic('eNote','fMic','fHint')};$('sMic').hidden=$('fMic').hidden=!SR;$('nSave').onclick=function(){closeNote(true)};$('nSkip').onclick=function(){closeNote(false)};
+$('bStop').onclick=addEtappe;$('bCar').onclick=openCar;$('cSave').onclick=saveCar;$('cClose').onclick=function(){closeM('mCar')};$('gPriv').onclick=function(){fillGap('Privé')};$('gBiz').onclick=function(){fillGap('Zakelijk')};$('gKeep').onclick=function(){closeM('mGap');startTrip(pendStart,true)};$('gCancel').onclick=function(){closeM('mGap')};$('nMic').onclick=function(){toggleMic('nText','nMic','nHint')};$('sMic').onclick=function(){toggleMic('sNote','sMic','sHint')};$('fMic').onclick=function(){toggleMic('eNote','fMic','fHint')};$('sMic').hidden=$('fMic').hidden=!SR;$('nSave').onclick=function(){closeNote(true)};$('nSkip').onclick=function(){closeNote(false)};
 $('main').onclick=function(){if(driving())return stopTrip();
  var l=lastEind();sugBegin=l;$('kmBegin').value=l==null?'':l;
  $('kmHint').textContent=l==null?'':(estCount()>=5?_('hintCal'):_('hintAuto'));$('sNote').value='';$('sHint').textContent=_('micHint');$('sMic').textContent=_('mic');openM('mStart')};
@@ -380,7 +449,7 @@ $('bCsv').onclick=exportCsv;$('bJson').onclick=exportJson;$('fImp').onchange=imp
  applyLang();
  try{await idb()}catch(e){alert(_('noStore'));return}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
- var kt=await get('kv','kenteken');if(kt)$('kenteken').value=kt;
+ var kt=await get('kv','kenteken');if(kt)$('kenteken').value=kt;car=(await get('kv','car'))||{};
  await load();active=(await get('kv','active'))||null;
  if(active){if(active.end)openStop();else runTrip()}   // rit hervatten na herstart
  banner();lookup();
